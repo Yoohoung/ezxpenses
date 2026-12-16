@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard &amp; Purchase Workspace</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app-shell">
+        <!-- Top Navigation & Account Bar -->
+        <header class="topbar">
+            <div class="brand-group">
+                <div class="brand-dot"></div>
+                <div>
+                    <h1 class="brand-title">Purchase Studio</h1>
+                    <p class="brand-subtitle" id="accountMetaText">Signed in as <strong>Guest</strong> · PHP Sync: <span id="syncStatusBadge" class="sync-badge">Checking...</span></p>
+                </div>
+            </div>
+
+            <nav class="nav-tabs" aria-label="Main Pages">
+                <button type="button" class="nav-tab active" data-view="dashboard">Dashboard</button>
+                <button type="button" class="nav-tab" data-view="purchase">
+                    Purchase Page <span id="inventoryCountBadge" class="pill-badge">0</span>
+                </button>
+                <button type="button" class="nav-tab" data-view="purchased">
+                    Purchased &amp; Orders <span id="pendingCountBadge" class="pill-badge">0</span>
+                </button>
+                <button type="button" class="nav-tab" data-view="account">Account</button>
+            </nav>
+
+            <div class="topbar-actions">
+                <button type="button" id="goToPurchaseBtn" class="pink-btn sm-btn">+ New Purchase</button>
+                <button type="button" id="openAccountBtn" class="ghost-btn">Account</button>
+            </div>
+        </header>
+
+        <!-- PAGE 1: DASHBOARD OVERVIEW, BALANCE & HISTORY -->
+        <main id="view-dashboard" class="view-section active">
+            <section class="finance-strip" aria-label="Account and Balance Summary">
+                <div class="stat-card">
+                    <span class="stat-label">Account</span>
+                    <strong id="dashUsername" class="stat-value">Guest</strong>
+                    <span id="dashPaymentMethod" class="stat-sub">GCash · ₱</span>
+                </div>
+
+                <div class="stat-card balance-card">
+                    <span class="stat-label">Money Left</span>
+                    <div class="balance-display-wrap">
+                        <strong id="balanceDisplay" class="stat-value money-value">₱0.00</strong>
+                        <span id="deductionFloat" class="deduction-float" aria-live="polite"></span>
+                    </div>
+                    <div class="topup-inline">
+                        <input type="number" id="addMoneyInput" placeholder="+ Add funds" step="0.01" min="0.01">
+                        <button type="button" id="addMoneyBtn" class="pink-btn sm-btn">Add Money</button>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <span class="stat-label">Left After Selection</span>
+                    <strong id="projectedBalanceDisplay" class="stat-value money-value">₱0.00</strong>
+                    <span id="projectedHint" class="stat-sub">Select items on Purchase Page</span>
+                </div>
+
+                <div class="stat-card">
+                    <span class="stat-label">Total Money Spent</span>
+                    <strong id="historyTotal" class="stat-value money-value">₱0.00</strong>
+                    <span class="stat-sub">All recorded purchases</span>
+                </div>
+            </section>
+
+            <div class="dashboard-overview-grid">
+                <section class="panel overview-queue-panel">
+                    <div class="page-head-row">
+                        <div>
+                            <h3>Active Selection Snapshot</h3>
+                            <p class="muted-sub">Items queued on the Purchase Page and their live balance impact.</p>
+                        </div>
+                        <button type="button" id="dashOpenPurchasePageBtn" class="pink-btn sm-btn">Open Purchase Page →</button>
+                    </div>
+
+                    <div class="snapshot-metrics">
+                        <div class="snapshot-box">
+                            <span class="stat-label">Selected Total</span>
+                            <strong id="dashSelectedTotal" class="stat-value money-value">₱0.00</strong>
+                        </div>
+                        <div class="snapshot-box">
+                            <span class="stat-label">Products in Queue</span>
+                            <strong id="dashQueueCount" class="stat-value">0</strong>
+                        </div>
+                    </div>
+
+                    <div id="dashQueuePreview" class="queue-preview-list">
+                        <p class="muted-sub">No items in queue yet.</p>
+                    </div>
+                </section>
+
+                <section class="panel history-section">
+                    <div class="section-header">
+                        <h3>Purchase History</h3>
+                        <div class="history-header-actions">
+                            <button type="button" id="expandHistoryBtn" class="expand-log-btn">⛶ Expand Log</button>
+                            <button type="button" id="clearHistoryBtn">Clear Logs</button>
+                        </div>
+                    </div>
+                    <div class="history-window dashboard-history-window">
+                        <ul id="historyList"></ul>
+                    </div>
+                    <div class="history-total-box">
+                        <span>Total Spent:</span>
+                        <span id="historyTotalMirror" class="money-value">₱0.00</span>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- PAGE 2: DEDICATED PURCHASE PAGE -->
+        <section id="view-purchase" class="view-section">
+            <div class="dashboard">
+                <div class="panel inventory-panel">
+                    <div class="page-head-row compact-head">
+                        <h3>Purchase &amp; Product Staging</h3>
+                        <button type="button" id="backToDashboardBtn" class="ghost-btn">← Back to Dashboard</button>
+                    </div>
+
+                    <div class="input-form">
+                        <input type="text" id="productName" placeholder="Item Name">
+                        <input type="number" id="productPrice" placeholder="Price" step="0.01" min="0">
+                        <label class="photo-upload-label" for="productPhotoInput" title="Upload Product Photo">
+                            <span id="photoUploadLabelText">📷 Photo</span>
+                            <input type="file" id="productPhotoInput" accept="image/*" hidden>
+                        </label>
+                        <button type="button" id="addBtn">Add</button>
+                    </div>
+
+                    <div id="photoPreviewBar" class="photo-preview-bar" style="display: none;">
+                        <img id="photoPreviewImg" src="" alt="Selected preview">
+                        <span id="photoPreviewName">Photo attached</span>
+                        <button type="button" id="clearPhotoBtn" class="text-danger-btn" title="Remove photo">&times;</button>
+                    </div>
+
+                    <div class="product-window">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th width="54px" title="Select All">
+                                        <input type="checkbox" id="selectAllCheckbox" aria-label="Select all products">
+                                    </th>
+                                    <th width="52px">Photo</th>
+                                    <th>Product</th>
+                                    <th width="76px">Qty</th>
+                                    <th width="105px">Price</th>
+                                    <th width="38px"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="productTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="window-footer-bar">
+                        <button type="button" id="clearBtn">Clear Window</button>
+                        <div class="window-total-readout">
+                            <span class="window-total-label">Products Total:</span>
+                            <span id="windowTotalPrice" class="window-total-value money-value">₱0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel summary-panel">
+                    <div class="summary-section">
+                        <h3>Checkout &amp; Balance Impact</h3>
+                        <div class="summary-box">
+                            <p class="summary-label">Selected Total</p>
+                            <div class="total-container">
+                                <div id="totalPrice" class="static-total money-value">₱0.00</div>
+                            </div>
+                            <p class="remaining-after-line">
+                                Current Balance: <strong id="purchaseCurrentBalance" class="money-value">₱0.00</strong>
+                            </p>
+                            <p class="remaining-after-line">
+                                Money Left After Purchase: <strong id="summaryAfterMoney" class="money-value">₱0.00</strong>
+                            </p>
+                        </div>
+                        <button type="button" id="purchaseBtn">Mark as Purchased</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 3: PURCHASED PRODUCTS & ONLINE ORDER RECEIPT TRACKER -->
+        <section id="view-purchased" class="view-section">
+            <div class="panel full-panel">
+                <div class="page-head-row">
+                    <div>
+                        <h3>Purchased Products &amp; Delivery Status</h3>
+                        <p class="muted-sub">Mark online orders or purchased items as <strong>Received</strong> once they arrive.</p>
+                    </div>
+                    <div class="filter-pills">
+                        <button type="button" class="filter-pill active" data-filter="all">All</button>
+                        <button type="button" class="filter-pill" data-filter="pending">Pending Receipt</button>
+                        <button type="button" class="filter-pill" data-filter="received">Received</button>
+                    </div>
+                </div>
+
+                <div id="purchasedItemsGrid" class="purchased-grid"></div>
+            </div>
+        </section>
+
+        <!-- PAGE 4: ACCOUNT DASHBOARD & LOGIN -->
+        <section id="view-account" class="view-section">
+            <div class="account-grid">
+                <div class="panel">
+                    <h3>Account Login &amp; Profile</h3>
+                    <form id="accountForm" class="account-form">
+                        <div class="field-group">
+                            <label for="accUsername">Username</label>
+                            <input type="text" id="accUsername" placeholder="Enter your username" required>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="accPaymentMethod">Primary Method of Payment</label>
+                            <select id="accPaymentMethod">
+                                <option value="GCash">GCash</option>
+                                <option value="Maya">Maya</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Debit / Credit Card">Debit / Credit Card</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                            </select>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="accCurrency">Currency Used</label>
+                            <select id="accCurrency">
+                                <option value="₱">PHP (₱)</option>
+                                <option value="$">USD ($)</option>
+                                <option value="€">EUR (€)</option>
+                                <option value="¥">JPY (¥)</option>
+                            </select>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="accBalance">Current Balance (Money Left)</label>
+                            <input type="number" id="accBalance" step="0.01" min="0" placeholder="0.00">
+                        </div>
+
+                        <button type="submit" class="pink-btn full-width-btn">Save &amp; Log In</button>
+                    </form>
+                </div>
+
+                <div class="panel account-overview-card">
+                    <h3>Account Summary</h3>
+                    <div class="kv-list">
+                        <div class="kv-row">
+                            <span>Username</span>
+                            <strong id="profileUsername">Guest</strong>
+                        </div>
+                        <div class="kv-row">
+                            <span>Methods of Payment</span>
+                            <strong id="profilePayment">GCash</strong>
+                        </div>
+                        <div class="kv-row">
+                            <span>Currency Used</span>
+                            <strong id="profileCurrency">₱</strong>
+                        </div>
+                        <div class="kv-row">
+                            <span>Total Money Spent</span>
+                            <strong id="profileTotalSpent" class="money-value">₱0.00</strong>
+                        </div>
+                        <div class="kv-row highlight-kv">
+                            <span>Money Left</span>
+                            <strong id="profileMoneyLeft" class="money-value">₱0.00</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- PURCHASE INTENSITY CONFIRMATION MODAL -->
+    <div id="confirmPurchaseModal" class="alert-overlay">
+        <div class="alert-modal confirm-modal">
+            <div id="confirmBadge" class="intensity-badge">CONFIRM PURCHASE</div>
+            <h4 id="confirmTitle" class="confirm-title">Are you sure?</h4>
+            <p id="confirmMessageText"></p>
+            <div id="confirmBreakdown" class="confirm-breakdown"></div>
+            <div class="confirm-actions">
+                <button type="button" id="cancelPurchaseBtn" class="secondary-modal-btn">Cancel</button>
+                <button type="button" id="proceedPurchaseBtn" class="pink-btn">Confirm Purchase</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOM ALERT MODAL -->
+    <div id="customAlert" class="alert-overlay">
+        <div class="alert-modal">
+            <div id="alertIconContainer" class="icon-circle">
+                <span id="alertIconText"></span>
+            </div>
+            <p id="alertMessageText"></p>
+            <button type="button" id="closeAlertBtn">Dismiss</button>
+        </div>
+    </div>
+
+    <!-- RECEIPT MODAL -->
+    <div id="receiptModal" class="receipt-overlay">
+        <div class="receipt-modal-box">
+            <div class="receipt-header">
+                <h4>Transaction Receipt</h4>
+                <p id="receiptModalDate" class="receipt-modal-date"></p>
+            </div>
+            <div class="receipt-divider"></div>
+            <div id="receiptModalItems" class="receipt-modal-items"></div>
+            <div class="receipt-divider"></div>
+            <div class="receipt-footer-total">
+                <span>Grand Total:</span>
+                <span id="receiptModalTotal" class="money-value">₱0.00</span>
+            </div>
+            <div class="receipt-modal-actions">
+                <button type="button" id="printReceiptBtn">Print Receipt</button>
+                <button type="button" id="closeReceiptBtn">Close Review</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EXPANDED PURCHASE LOG MODAL -->
+    <div id="expandedLogModal" class="receipt-overlay">
+        <div class="expanded-log-box">
+            <div class="expanded-log-header">
+                <div>
+                    <h4>Expanded Purchase Log</h4>
+                    <p class="muted-sub">Full view of all receipts, items, and photos</p>
+                </div>
+                <button type="button" id="closeExpandedLogBtn" class="close-x-btn">&times;</button>
+            </div>
+            <div id="expandedLogBody" class="expanded-log-body"></div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastNotification" class="toast-popup">
+        <span class="toast-icon">✔</span>
+        <span id="toastMessage">Purchase logged successfully!</span>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
